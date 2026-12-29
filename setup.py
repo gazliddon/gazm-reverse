@@ -67,10 +67,11 @@ def main():
     if not args.local and version.split()[-1] != TAG[1:]:
         sys.exit(f"Expected {TAG}, got {version}")
     env["CARGO_TARGET_DIR"] = str(ROOT/"target")
-    run("cargo", "build", "--locked", "-p", "reverse-cli", env=env)
+    run("cargo", "build", "--locked", "-p", "reverse-cli", "-p", "reverse-z80", env=env)
     if args.mcp:
         run("cargo", "build", "--locked", "--release", "-p", "gazm-mcp", env=env)
     env["ANALYSIS"] = str(ROOT/"target/debug"/("gazm-analysis"+EXE))
+    env["GAZM_Z80"] = str(ROOT/"target/debug"/("gazm-z80"+EXE))
     run(sys.executable, "examples/counter/check.py", env=env)
     print(f"{version} verified with {env['ANALYSIS']}\nAssembler: {env['GAZM']}")
 

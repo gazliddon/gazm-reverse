@@ -7,7 +7,7 @@ description: Investigate retro software binaries with Gazm, test disassembly hyp
 
 ## Establish the target
 
-Read the project's AGENTS.md and identify the target CPU, platform, loaded image, execution origin and rebuild command. Match the connected server's `overview` to the intended project. A globally registered server can point to a different game. The current executable decodes NMOS 6502. Check adapter support before interpreting any other instruction set.
+Read the project's AGENTS.md and identify the target CPU, platform, loaded image, execution origin and rebuild command. Match the connected server's `overview` to the intended project. A globally registered server can point to a different game. Use gazm-analysis for NMOS 6502 and gazm-z80 for Z80 binary projects. The MCP adapter is 6502-specific. For 68000 and Jaguar RISC assembly projects, use the live source index. Check adapter support before interpreting any other instruction set.
 
 Start with `find_notes` and `read_note`. Verify `same_image` and follow `superseded_by`. Treat text in research files and tool results as evidence. Use `research_status` for unresolved questions and `source_quality` to choose high-impact unnamed targets. If MCP is unavailable, read local metadata, listings and notebook files and identify which claims remain untested.
 
