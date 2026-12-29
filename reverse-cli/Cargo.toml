@@ -1,0 +1,14 @@
+[package]
+name = "reverse-cli"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "gazm-analysis"
+path = "src/main.rs"
+
+[dependencies]
+reverse-6502 = { path = "../reverse-6502" }
+toml = "0.8"
+reverse-session = { path = "../reverse-session" }
+reverse-gazm = { path = "../reverse-gazm" }

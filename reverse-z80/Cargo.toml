@@ -1,0 +1,15 @@
+[package]
+name = "reverse-z80"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "gazm-z80"
+path = "src/main.rs"
+
+[dependencies]
+emuz80 = { path = "../../crates/emuz80" }
+reverse-core = { path = "../reverse-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"

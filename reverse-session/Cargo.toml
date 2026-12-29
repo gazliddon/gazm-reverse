@@ -1,0 +1,17 @@
+[package]
+name = "reverse-session"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+emu6502 = {path="../../crates/emu6502"}
+emucore = {path="../../crates/emucore"}
+serde = {version="1",features=["derive"]}
+serde_json = "1"
+schemars="1"
+toml="0.8"
+sha2="0.11"
+toml_edit="0.22"
+reverse-6502 = { path = "../reverse-6502" }
+reverse-c64 = { path = "../reverse-c64" }
+reverse-gazm = { path = "../reverse-gazm" }

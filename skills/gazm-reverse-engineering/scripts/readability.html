@@ -1,0 +1,105 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gazm · Readability</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#182d31;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header{display:flex;align-items:center;gap:15px;padding:17px 3%;background:#152d32;color:#fff}header b{font:bold 18px monospace;letter-spacing:1px;color:#b4ebbe}header span{opacity:.75}button,select,input{font:inherit;color:inherit;border:1px solid #d4ddda;background:white;padding:8px 11px;border-radius:7px;cursor:pointer}input{cursor:text;min-width:0}button:hover{background:#edf3ec}header button{margin-left:auto;color:#dbf7e9;background:#234248;border-color:#436367}header button:hover{background:#36555d}main{max-width:1550px;margin:auto;padding:22px 3%}h1,h2,p{margin:0}h1{font-size:25px;letter-spacing:-.5px}h2{font-size:17px}small,.dim{color:#51676a;font-size:12px}section,dialog{border:1px solid #d9e0db;background:white;border-radius:12px;overflow:hidden}article{display:grid;grid-template-columns:minmax(330px,37%) minmax(0,1fr);gap:18px;margin-top:18px}section{display:flex;flex-direction:column;height:calc(100vh - 187px);min-height:540px}.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:15px;border-bottom:1px solid #e0e8e4}#q,#issue,.summary{grid-column:1/-1}select{min-width:0}.summary,.row,.head{display:flex;align-items:center;justify-content:space-between;gap:10px}#list,#details{overflow:auto}.row{border:0;border-radius:0;border-bottom:1px solid #e7ece8;text-align:left;padding:13px 15px;width:100%}.row[aria-pressed=true]{background:#e2f2ea;box-shadow:inset 4px 0 #138363}.row span:first-child{min-width:0}.row strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 14px monospace}.badge{display:inline-block;text-align:center;border-radius:7px;font:bold 14px monospace;padding:7px 8px;min-width:43px}.bad{background:#ffe7dd;color:#983e22}.ok{background:#fff1cd;color:#825912}.good{background:#ddf4e8;color:#126249}.head{padding:20px}.head h2{overflow-wrap:anywhere;font:600 19px monospace}.head .badge{font-size:22px}.issues{display:flex;flex-wrap:wrap;gap:6px;padding:0 20px 16px}.issues button{font-size:12px;text-align:left}.issues button b{color:#a24427;margin-right:5px}.issues button.active{background:#fff3dd;border-color:#c8864d}.bar{display:flex;align-items:center;gap:10px;padding:8px 16px;background:#263f44;color:#c7dad7;font-size:12px}.bar button{color:#fff;background:transparent;border-color:#587075;padding:4px 7px}.bar button:first-of-type{margin-left:auto}pre{font:13px/1.72 "SF Mono",Menlo,monospace;background:#152d32;color:#edf5ec;margin:0;overflow:auto;flex:1;padding:12px 0}pre div{min-width:100%;width:max-content;padding-right:18px}pre i{display:inline-block;font-style:normal;color:#91acb0;user-select:none;width:64px;text-align:right;margin-right:19px}pre .comment{color:#a4d8b5}pre .label{color:#a9d3ff}pre .hit{background:#504434;color:#ffe9b6;box-shadow:inset 3px 0 #f2b960}pre .focus{background:#744721}dialog{padding:25px;max-width:min(580px,94vw);color:inherit;overflow:auto}dialog::backdrop{background:#10292ed0}dialog p,dialog h2{margin-bottom:12px}#empty{padding:18px}#details{display:flex;flex-direction:column;flex:1}#details[hidden]{display:none}.references{max-height:140px;overflow:auto;background:#f4f7f4}.references button{font:12px monospace;display:block;border:0;width:100%;text-align:left;white-space:pre}#tip{padding:0 20px 14px;color:#4f6364;font-size:13px}#tip:empty{display:none}@media(max-width:800px){article{grid-template-columns:100%}section:first-child{height:390px;min-height:0}header span{display:none}main{padding:15px}section{height:70vh}.head h2{font-size:16px}}
+
+.overview{display:flex;align-items:center;justify-content:space-between;gap:15px}#overall{font-size:28px;white-space:nowrap;color:#0b614f;line-height:1.2}#overall small{display:block;text-align:right;font-weight:400}#top{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:6px}#top button{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;padding:9px;text-align:left}#top strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 13px monospace}#top button>span:first-child{min-width:0}#top small{font-size:11px}#topTitle{font-size:13px;margin-top:14px}section{height:calc(100vh - 281px)}@media(max-width:900px){#top{display:flex;overflow-x:auto}#top button{flex:0 0 190px}#overall{font-size:21px}section{height:74vh}}
+</style>
+<header><b>GAZM</b> / Source review <span id="platform"></span><button id="method">How scoring works</button></header>
+<main><div class="overview"><div><h1 id="title"></h1><p class="dim" id="stats"></p></div><b id="overall"></b></div>
+<h2 id="topTitle">Top 5 review targets <small>· Ranked by priority, scored out of 100</small></h2><div id="top"></div>
+<article><section><div class="filters"><input id="q" placeholder="Find a symbol or line number" aria-label="Search">
+<select id="kind" aria-label="Item kind"><option value="">All definitions</option></select>
+<select id="order" aria-label="Order"><option value="priority">Priority first</option><option value="score">Lowest score</option><option value="uses">Most references</option><option value="line">Source order</option></select>
+<select id="issue" aria-label="Finding"><option value="">All findings</option></select>
+<div class="summary"><small id="count"></small><small>Readability / 100</small></div></div><div id="list"></div></section>
+<section><div id="empty" hidden>No matching definitions. Try clearing a filter.</div><div id="details">
+<div class="head"><div><h2 id="symbol"></h2><p class="dim" id="info"></p></div><span id="score"></span></div>
+<div class="issues" id="issues"></div><p id="tip"></p>
+<div class="bar"><span id="loc"></span><button id="refs">References</button><button id="reset">Definition</button></div>
+<div id="uses" class="references" hidden></div><pre id="code" tabindex="0"></pre>
+</div></section></article></main>
+<dialog id="help"><h2>How to read the queue</h2>
+<p>The overall score is the arithmetic mean across all global definitions, rounded to one decimal. Every definition has equal weight. Priority determines the top five and does not affect this mean. Changes to the number of definitions can also shift the mean.</p>
+<p>Each global definition starts at 100. The score measures visible clues in this listing. It cannot tell who wrote the code, verify a name or confirm correctness. Check the source before acting.</p>
+<p>An automatic name costs 28 for code and 35 for other items. Missing help costs 18 for a routine, 25 for variables, tables and data, and 15 otherwise. An incomplete routine contract costs 8.</p>
+<p>Code can also lose up to 12 for local labels, 12 for generated operands or shared scratch, and 10 for plain numbers or Z80 index offsets above 1. A block of 12 or more instructions without an internal comment costs 8. A missing break after a return costs 4. Ordinary data bytes and reservation lengths do not incur literal penalties. The minimum is zero.</p>
+<p>Priority multiplies the gap from 100 by a factor from 1 to 6 based on source references and instruction count. Higher priority means more opportunity to improve the listing. References count source lines, not execution frequency.</p>
+<p>Code ends at the next global definition. Direct call targets and documented entries are grouped as routines. Other code may be part of a larger function. Check cross references and adjacent blocks. Data and table types are inferred from directives.</p>
+<form method="dialog"><button>Close</button></form></dialog>
+<script id="report" type="application/json">@@REPORT@@</script>
+<script>
+const $=id=>document.getElementById(id), data=JSON.parse($('report').textContent), all=data.items;
+const node=(tag,text,cls='')=>{const el=document.createElement(tag);el.textContent=text;el.className=cls;return el};
+const badge=x=>'badge '+(x.score<45?'bad':x.score<80?'ok':'good');
+$('title').textContent=data.project+' · Readability';
+document.title=$('title').textContent;
+$('platform').textContent=data.cpu.toUpperCase()+'  /  game.gazm';
+$('stats').textContent=all.length+' definitions · '+all.filter(x=>x.score<50).length+' below 50 · Select a finding to inspect the affected lines.';
+$('method').onclick=()=>$('help').showModal();
+for(const [id,values] of [['kind',all.map(x=>x.kind)],['issue',all.flatMap(x=>x.issues.map(i=>i.reason))]])
+ for(const v of [...new Set(values)].sort())$(id).add(new Option(v,v));
+const tips={'Check compressed uppercase name':'Check the operation and subject at call sites. Expand unclear contractions and preserve conventional abbreviations.',
+'Address-based name':'Trace callers and data flow before choosing a name.','Review numeric operands':'Check units, flags and bounds. Keep simple arithmetic literal.','Resolve generated operands or scratch roles':'Follow the operand from its defining write to its last use. Check other uses of the address.','Name local destinations':'Describe what happens at each branch target.','No definition help':'Explain purpose, units and lifetime in persistent metadata.','Check inputs, outputs and clobbers':'Verify callers and return paths before documenting register effects.','Long block without a purpose comment':'Explain the transformation or decision above the relevant instructions.','Separate from preceding return':'Insert one blank line before the attached help.'};
+$('overall').append(data.overall_score.toFixed(1)+' / 100',node('small','Overall readability'));
+if(data.comparison?.previous_overall!=null)$('overall').append(node('small','Previously '+data.comparison.previous_overall.toFixed(1)));
+for(const item of data.top_five){
+ const b=node('button',''), info=node('span','');
+ info.append(node('small','#'+item.rank+' · Priority '+item.priority),node('strong',item.name));
+ b.append(info,node('span',item.score,badge(item)));b.title=item.name+' · '+item.score+'/100';
+ b.onclick=()=>{$('kind').value='';$('issue').value='';$('q').value=String(item.line);filter();$('details').scrollIntoView({block:'nearest'})};
+ $('top').append(b)
+}
+if(!data.top_five.length)$('topTitle').textContent='No automatic findings';
+let active=null;
+const history=new Map((data.comparison?.changes||[]).map(c=>[c.after,c]));
+function show(x,row){
+ if(active)active.setAttribute('aria-pressed',false);
+ active=row;row.setAttribute('aria-pressed',true);
+ $('symbol').textContent=x.name;$('score').className=badge(x);$('score').textContent=x.score;
+ $('info').textContent=x.kind+' · Line '+x.line+' · '+x.uses+' references · Priority '+x.priority;
+ const change=history.get(x.name);
+ if(change)$('info').textContent+=' · Previously '+change.before+' ('+change.old+' → '+change.new+')';
+ $('issues').replaceChildren();$('uses').hidden=true;$('uses').replaceChildren();
+ $('refs').textContent='References ('+x.uses+')';$('refs').disabled=!x.uses;
+ $('refs').onclick=()=>{$('uses').hidden=!$('uses').hidden};
+ let marked=new Set(x.issues.flatMap(i=>i.lines));
+ function draw(start,end,at,marks){
+ const pre=$('code');pre.replaceChildren();$('loc').textContent='Lines '+start+'–'+end;
+ for(let n=start;n<=end;n++){
+ const s=data.source[n-1], el=node('div','',marks.has(n)?'hit':/^\s*;/.test(s)?'comment':/^\S/.test(s)?'label':'');
+ el.append(node('i',n),s);pre.append(el)
+ }
+ const selected=pre.children[at-start];if(selected&&at>start){selected.classList.add('focus');pre.scrollTop=selected.offsetTop-pre.children[0].offsetTop-48}else pre.scrollTop=0;
+ pre.scrollLeft=0;
+ }
+ const view=(at=x.line,marks=marked)=>draw(x.line-x.help_lines,x.end,at,marks);
+ const clear=()=>{for(const b of $('issues').children)b.classList.remove('active');$('tip').textContent='';$('uses').hidden=true};
+ $('reset').onclick=()=>{clear();view()};
+ for(const n of x.references){
+ const b=node('button',n+'    '+data.source[n-1].trim());b.onclick=()=>{clear();draw(Math.max(1,n-7),Math.min(data.source.length,n+10),n,new Set([n]))};$('uses').append(b)
+ }
+ let chosen;
+ for(const i of x.issues){
+ let cursor=0;const b=node('button','');b.append(node('b',i.points?'−'+i.points:'?'),i.reason+(i.lines.length>1?' × '+i.lines.length:''));
+ b.onclick=()=>{clear();b.classList.add('active');const at=i.lines[cursor];$('tip').textContent=tips[i.reason]+'  Line '+at+(i.lines.length>1?' · '+(cursor+1)+' of '+i.lines.length+' · Click again for next.':'');view(at,new Set(i.lines));cursor=(cursor+1)%i.lines.length};
+ $('issues').append(b);if(i.reason===$('issue').value)chosen=b
+ }
+ clear();view();if(chosen)chosen.click();
+ if(!x.issues.length)$('tip').textContent='No automatic findings. Meaning and correctness still need review.';
+}
+function filter(){
+ const q=$('q').value.trim().toLowerCase(),k=$('kind').value,i=$('issue').value,o=$('order').value;
+ const list=all.filter(x=>(!k||x.kind===k)&&(!i||x.issues.some(v=>v.reason===i))&&(!q||x.name.toLowerCase().includes(q)||String(x.line)===q));
+ list.sort((a,b)=>(['priority','uses'].includes(o)?b[o]-a[o]:a[o]-b[o])||a.line-b.line);
+ $('list').replaceChildren();$('list').scrollTop=0;$('count').textContent=list.length+(list.length===1?' item':' items');$('empty').hidden=!!list.length;$('details').hidden=!list.length;
+ for(const x of list){
+ const b=node('button','','row'),wrap=node('span','');
+ wrap.append(node('strong',x.name),node('small',x.kind+' · '+x.uses+' refs · Priority '+x.priority));
+ b.append(wrap,node('span',x.score,badge(x)));b.onclick=()=>show(x,b);$('list').append(b)
+ }
+ if(list.length)show(list[0],$('list').firstChild)
+}
+for(const id of ['q','kind','order','issue'])$(id).oninput=filter;
+filter();
+</script></html>

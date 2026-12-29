@@ -1,0 +1,4 @@
+[workspace]
+members = ["reverse-core", "reverse-z80", "reverse-6502", "reverse-c64", "reverse-gazm", "reverse-session", "reverse-cli", "gazm-mcp"]
+exclude = ["gazm-ui"]
+resolver = "2"

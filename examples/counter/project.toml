@@ -1,0 +1,8 @@
+entries = [0x1000]
+[names]
+count_down = 0x1000
+[[references]]
+title = "Counter example"
+url = "https://example.org/"
+[references.terms]
+counter = "Count down in X"

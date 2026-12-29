@@ -1,0 +1,10 @@
+[package]
+name = "reverse-gazm"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+reverse-6502 = { path = "../reverse-6502" }
+gazm = { path = "../../gazm-next/gazm" }
+tempfile="3"
+toml = "0.8"

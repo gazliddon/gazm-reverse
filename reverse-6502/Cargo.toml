@@ -1,0 +1,15 @@
+[package]
+name = "reverse-6502"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+emu6502 = { path = "../../crates/emu6502" }
+emucore = { path = "../../crates/emucore" }
+reverse-core = { path = "../reverse-core" }
+reverse-c64 = { path = "../reverse-c64" }
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+
+[dev-dependencies]
+gazm = { path = "../../gazm-next/gazm" }

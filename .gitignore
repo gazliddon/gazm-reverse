@@ -1,0 +1,10 @@
+target/
+.DS_Store
+__pycache__/
+*.pyc
+*.d64
+*.atr
+*.vsf
+*.prg
+*.bin
+source-index.json
