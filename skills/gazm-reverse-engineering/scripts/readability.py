@@ -1,4 +1,4 @@
-"""Rank review opportunities in flat Gazm listings. Standard library only."""
+"""Rank review opportunities in Gazm projects and flat listings. Standard library only."""
 import argparse
 from collections import defaultdict
 import json
@@ -58,8 +58,9 @@ SHORT_FORMS = set("AI BCD CPU DMA DSP GPU HUD IO IRQ NMI NPC RAM RNG ROM SID SFX
 NAME_REVIEW = "Check compressed uppercase name"
 
 
-def scan(path,cpu,words=None):
-    lines = path.read_text().splitlines()
+def scan(path,cpu,words=None,lines=None):
+    if lines is None:
+        lines = path.read_text().splitlines()
     refs, calls = defaultdict(list),set()
     for i,line in enumerate(lines,1):
         s = code(line)
@@ -139,7 +140,7 @@ def scan(path,cpu,words=None):
 
 def compare(previous, current, renames):
     """Compare stable names only. Never infer a match from a similar line number."""
-    if any(previous.get(k) != current.get(k) for k in ('project','cpu','version')):
+    if any(previous.get(k) != current.get(k) for k in ('project','cpu','version','exclude')):
         raise ValueError('Compare the same project, CPU and scoring version')
     old = {x['name']: x for x in previous['items']}
     new = {x['name']: x for x in current['items']}
@@ -157,10 +158,89 @@ def compare(previous, current, renames):
                 unmatched_after=sorted(new.keys()-set(mapping.values())))
 
 
+CPUS={'Cpu'+kind:kind.lower() for kind in ('6809','6800','6502','65c02','Z80','68000')}
+CPUS['CpuJagrisc']='jrisc'
+INCLUDE=re.compile(r"""^\s*\.?include\s+(['"])(.*?)\1""",re.I)
+
+
+def project_listing(path,target=None,exclude=()):
+    """Read each source once. This is a source review, not macro expansion."""
+    try:
+        import tomllib
+    except ImportError as exc:
+        raise ValueError("Gazm project files require Python 3.11 or later") from exc
+    import os
+    config=tomllib.loads(path.read_text())
+    targets=config.get('targets') or [config.get('opts',{})]
+    choices={item.get('name','main'):item for item in targets}
+    if len(choices)!=len(targets):
+        raise ValueError('Duplicate target name')
+    if target is None:
+        target=next(iter(choices))
+    if target not in choices:
+        raise ValueError('Select --target from '+', '.join(choices))
+    opts=choices[target]
+    cpu=opts.get('cpu','Cpu6809')
+    if cpu not in CPUS or not opts.get('project-file'):
+        raise ValueError('Expected a Gazm target with a supported CPU and project-file')
+    variables={**config.get('vars',{}),**opts.get('vars',{})}
+    def expand(name):
+        def resolve(m):
+            if m[1] not in variables:
+                raise ValueError('Unknown path variable '+m[0])
+            return str(variables[m[1]])
+        return re.sub(r'\$\(([^)]+)\)',resolve,name)
+    root=path.parent.resolve()
+    entry=(root/expand(opts['project-file'])).resolve()
+    seen=set()
+    lines,locations,files=[],[],[]
+    def visit(file):
+        short=Path(os.path.relpath(file,root))
+        if file in seen or any(short.match(pattern) for pattern in exclude):
+            return
+        seen.add(file)
+        files.append(short.as_posix())
+        for n,line in enumerate(file.read_text().splitlines(),1):
+            match=INCLUDE.match(line)
+            if not match and re.match(r'^\s*\.?include\s+',line,re.I):
+                raise ValueError(f'{short}:{n} requires a literal include path')
+            if match:
+                rel=expand(match[2])
+                candidates=[base/rel for base in (entry.parent,root,file.parent)]
+                found=next((f for f in candidates if f.is_file()),None)
+                if found is None:
+                    raise ValueError(f'{short}:{n} missing include {rel}')
+                visit(found.resolve())
+            else:
+                lines.append(line)
+                locations.append((short.as_posix(),n))
+    visit(entry)
+    return CPUS[cpu],target,lines,locations,files
+
+
+def review(path,cpu=None,target=None,exclude=(),words=None):
+    if path.is_dir():
+        path=path/'gazm.toml'
+    if path.suffix.lower()!='.toml':
+        if not cpu or target or exclude:
+            raise ValueError('Use --cpu for a flat listing or pass gazm.toml for project options')
+        return scan(path,cpu,words),path.read_text().splitlines()
+    detected,target,lines,locations,files=project_listing(path,target,exclude)
+    if cpu and cpu!=detected:
+        raise ValueError(f'{target} uses {detected}, conflicting with --cpu {cpu}')
+    result=scan(path,detected,words,lines)
+    result.update(project=f'{path.parent.name} ({target})',target=target,files=files,exclude=list(exclude))
+    for item in result['items']+result['top_five']:
+        item['file'],item['source_line']=locations[item['line']-1]
+    return result,lines
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('listing',type=Path)
-    p.add_argument('--cpu',choices=['6502','z80'],required=True)
+    p.add_argument('listing',type=Path,nargs='?',default=Path('gazm.toml'))
+    p.add_argument('--cpu',choices=sorted(CPUS.values()))
+    p.add_argument('--target',help='Named target (default: first declared)')
+    p.add_argument('--exclude',action='append',default=[],help='Skip matching project sources, e.g. generated files')
     p.add_argument('--json',type=Path)
     p.add_argument('--html',type=Path)
     p.add_argument('--before',type=Path,help='Earlier JSON from the same listing')
@@ -168,7 +248,12 @@ def main():
     p.add_argument('--dictionary',type=Path,help='One word per line for advisory uppercase code name checks')
     args=p.parse_args()
     words={w.strip().lower() for w in args.dictionary.read_text(errors='replace').splitlines()} if args.dictionary else None
-    result=scan(args.listing.resolve(),args.cpu,words)
+    try:
+        result,lines=review(args.listing.resolve(),args.cpu,args.target,args.exclude,words)
+    except (ValueError,OSError) as error:
+        p.error(str(error))
+    if 'target' in result:
+        print(f"{result['target']} · {result['cpu']} · {len(result['files'])} source files")
     if args.rename and not args.before:
         p.error('--rename needs --before')
     if args.before:
@@ -184,13 +269,14 @@ def main():
     if args.json:
         args.json.write_text(json.dumps(result,indent=2)+'\n')
     if args.html:
-        data=dict(result,source=args.listing.read_text().splitlines())
+        data=dict(result,source=lines)
         template=Path(__file__).with_name('readability.html').read_text()
         args.html.write_text(template.replace('@@REPORT@@',json.dumps(data).replace('<',r'\u003c')))
     print(f"{result['project']}  {result['overall_score']:.1f}/100 overall  ({result['item_count']} items)")
     print('Top 5 review targets by priority')
     for item in result['top_five']:
-        print(f"{item['rank']}. {item['name']}  {item['score']}/100  priority {item['priority']}  line {item['line']}")
+        where=f"{item['file']}:{item['source_line']}" if 'file' in item else f"line {item['line']}"
+        print(f"{item['rank']}. {item['name']}  {item['score']}/100  priority {item['priority']}  {where}")
 
 
 if __name__=='__main__':

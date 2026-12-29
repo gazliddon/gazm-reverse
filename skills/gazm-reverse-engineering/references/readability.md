@@ -1,13 +1,14 @@
 # Review assembly with a scored work queue
 
-Use the bundled Python 3 script on a generated flat listing. It works offline and does not edit assembly. Keep the report local because the interactive HTML contains the full source. Use an explicit CPU. For example, from a project directory with the skill installed in Codex, run
+Use the bundled Python 3.11 script on a handwritten or generated project or flat listing. It works offline and does not edit assembly. Keep the report local because the interactive HTML contains the full source. A project gets its CPU from the selected target. For a flat listing supply the CPU explicitly. For example, from a project directory with the skill installed in Codex, run
 
 ```sh
 review="$HOME/.codex/skills/gazm-reverse-engineering/scripts/readability.py"
+python3 "$review" gazm.toml --json review.json --html review.html
 python3 "$review" game.gazm --cpu 6502 --json evidence/readability.json --html Readability.html
 ```
 
-For Z80 use `--cpu z80`. For another installation use the script beside this guide in the skill's scripts directory. Generate a fresh baseline from the current listing before making changes. Save the baseline separately if comparing a batch.
+For a project select a target with `--target NAME` (the default is the first target). Literal includes are visited once, without macro expansion or conditional evaluation. Use `--exclude PATTERN` to skip generated files. For a single 6809 file use `--cpu 6809`, for Z80 use `--cpu z80`. For another installation use the script beside this guide in the skill's scripts directory. Generate a fresh baseline from the current listing before making changes. Save the baseline separately if comparing a batch.
 
 ## Agent loop
 
@@ -23,6 +24,7 @@ For a comparison, save the previous JSON before overwriting it. Supply one `--re
 ```sh
 cp evidence/readability.json evidence/readability-before.json
 # Edit metadata, regenerate and verify before comparing.
+python3 "$review" gazm.toml --json review.json --html review.html
 python3 "$review" game.gazm --cpu 6502 --before evidence/readability-before.json \
     --rename loc_2d49=advance_storm_index --json evidence/readability.json --html Readability.html
 ```

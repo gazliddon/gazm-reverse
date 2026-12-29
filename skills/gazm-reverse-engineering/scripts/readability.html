@@ -34,7 +34,7 @@ const node=(tag,text,cls='')=>{const el=document.createElement(tag);el.textConte
 const badge=x=>'badge '+(x.score<45?'bad':x.score<80?'ok':'good');
 $('title').textContent=data.project+' · Readability';
 document.title=$('title').textContent;
-$('platform').textContent=data.cpu.toUpperCase()+'  /  game.gazm';
+$('platform').textContent=data.cpu.toUpperCase()+(data.target ? '  /  '+data.target : '  /  game.gazm');
 $('stats').textContent=all.length+' definitions · '+all.filter(x=>x.score<50).length+' below 50 · Select a finding to inspect the affected lines.';
 $('method').onclick=()=>$('help').showModal();
 for(const [id,values] of [['kind',all.map(x=>x.kind)],['issue',all.flatMap(x=>x.issues.map(i=>i.reason))]])
@@ -57,7 +57,7 @@ function show(x,row){
  if(active)active.setAttribute('aria-pressed',false);
  active=row;row.setAttribute('aria-pressed',true);
  $('symbol').textContent=x.name;$('score').className=badge(x);$('score').textContent=x.score;
- $('info').textContent=x.kind+' · Line '+x.line+' · '+x.uses+' references · Priority '+x.priority;
+ $('info').textContent=x.kind+' · '+(x.file ? x.file+':'+x.source_line+' · Listing line ' : 'Line ')+x.line+' · '+x.uses+' references · Priority '+x.priority;
  const change=history.get(x.name);
  if(change)$('info').textContent+=' · Previously '+change.before+' ('+change.old+' → '+change.new+')';
  $('issues').replaceChildren();$('uses').hidden=true;$('uses').replaceChildren();

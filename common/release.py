@@ -5,7 +5,8 @@ import os
 from pathlib import Path
 import platform
 import shutil
-import subprocess
+import urllib.error
+import urllib.request
 import sys
 import tarfile
 import tempfile
@@ -34,13 +35,13 @@ def verify(path, digest):
 
 
 def fetch(repo, tag, archive):
-    if not shutil.which("gh"):
-        raise SystemExit("Install GitHub CLI and sign in with gh auth login to fetch the tools.")
+    url = f"https://github.com/{repo}/releases/download/{tag}/{archive.name}"
     print(f"Downloading {archive.name} from {repo} {tag}", flush=True)
-    cmd = ["gh", "release", "download", tag, "--repo", repo, "--pattern", archive.name,
-           "--dir", archive.parent]
-    if subprocess.run(cmd).returncode:
-        raise SystemExit(f"Cannot download {archive.name}. Check gh auth status and access to {repo}.")
+    try:
+        with urllib.request.urlopen(url, timeout=90) as response, archive.open("wb") as output:
+            shutil.copyfileobj(response, output)
+    except (OSError, urllib.error.URLError) as exc:
+        raise SystemExit(f"Cannot download {url}: {exc}. See --archives in SETUP.md.") from exc
 
 
 def install_package(package, cache, archives=None):

@@ -2,12 +2,12 @@
 
 ## Quick start on Windows, Linux and macOS
 
-Install Python 3.11+ and [GitHub CLI](https://cli.github.com/). Run `gh auth login` once with an account that can read this repository. Git is needed for the clone command. If you already have the checkout, start at the setup command.
+Use Python 3.11 or newer. If you have the checkout, skip straight to the setup command. It downloads both public releases without signing in.
 
 Supported builds cover Windows x64, Linux x64 (glibc, tested on Ubuntu) and Apple Silicon macOS.
 
 ```sh
-gh repo clone gazliddon/gazm-reverse
+git clone https://github.com/gazliddon/gazm-reverse.git
 cd gazm-reverse
 python3 setup.py
 ```
@@ -22,7 +22,7 @@ Find the assembler under `.tools/gazm-v0.13.0/<target>/` and `gazm-6502`, `gazm-
 
 ## Build from source
 
-Only contributors building the Rust programs need Git, stable Rust with Cargo and a native toolchain.
+Only contributors building the Rust programs need Git, GitHub CLI, stable Rust with Cargo and a native toolchain.
 
 | Host | Native build tools | Python command |
 | --- | --- | --- |

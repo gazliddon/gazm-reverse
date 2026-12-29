@@ -29,6 +29,7 @@ fn target(root: &Path, t: &toml::Value) -> Result<Value, String> {
     let cpu = match field("cpu")? {
         "CpuJagrisc" => CpuKind::CpuJagrisc,
         "Cpu68000" => CpuKind::Cpu68000,
+        "Cpu6809" => CpuKind::Cpu6809,
         "Cpu6502" => CpuKind::Cpu6502,
         other => return Err(format!("unsupported CPU {other}")),
     };
