@@ -1,6 +1,25 @@
 use reverse_6502::Project;
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1).peekable();
+    if matches!(
+        args.peek().map(String::as_str),
+        Some("--d64" | "--unpack-prg")
+    ) {
+        use std::io::Write;
+        let mode = args.next().unwrap();
+        let input = std::fs::read(args.next().ok_or("expected input path")?)?;
+        let parameter = args.next().ok_or("expected PRG name or loader recipe")?;
+        if args.next().is_some() {
+            return Err("unexpected argument".into());
+        }
+        let bytes = if mode == "--d64" {
+            reverse_6502::d64::extract(&input, parameter.as_bytes())?
+        } else {
+            reverse_6502::loader::unpack(&input, &std::fs::read_to_string(parameter)?)?
+        };
+        std::io::stdout().lock().write_all(&bytes)?;
+        return Ok(());
+    }
     if args.peek().map(String::as_str) == Some("--sites") {
         use reverse_session::source::{Index, Lookup};
         args.next();

@@ -1,3 +1,4 @@
+pub mod d64;
 pub const HARDWARE: &str = include_str!("../assets/c64.gazm");
 pub mod vice;
 use serde::Deserialize;

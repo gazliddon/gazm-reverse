@@ -1,4 +1,6 @@
 //! Reproducible, conservative 6502 control-flow discovery for a flat C64 image.
+pub mod loader;
+pub use reverse_c64::d64;
 mod repeat;
 pub use repeat::{Repeat, Run};
 mod alias;
