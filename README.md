@@ -12,7 +12,7 @@ cd gazm-reverse
 python3 setup.py
 ```
 
-[setup.py](setup.py) checks for the published [Gazm v0.13.0 release](https://github.com/gazliddon/gazm/releases/tag/v0.13.0), fetches its source tag into `../gazm-next` and checks out the companion `../crates` revision recorded in the release notes. When no revision is listed it uses the tested bae8609 commit. It builds the Gazm CLI and analysis tool with locked dependencies, then round-trips a six-byte example. Allow network access for the first Cargo build.
+[setup.py](setup.py) fetches the [Gazm v0.13.0 source tag](https://github.com/gazliddon/gazm/tree/v0.13.0) into `../gazm-next` and [companion crates at bae8609](https://github.com/gazliddon/crates/tree/bae8609756571512f4653d18669e0e680eff87e1) into `../crates`. The upstream tag omits Cargo.lock, so setup generates that lock once and reuses it. It builds Gazm and the analysis CLI, then round-trips a six-byte example. Allow network access for the initial Cargo build.
 
 Gazm Reverse links Gazm as a Rust library. Downloading just the prebuilt executable is sufficient for assembling existing listings with their assets, but a workbench build also needs the library source. The installer builds both locally without changing your PATH.
 
@@ -21,8 +21,6 @@ Gazm Reverse links Gazm as a Rust library. Downloading just the prebuilt executa
 - Add `--mcp` to build `target/release/gazm-mcp`. Registration is separate.
 - Use `--local` for your own sibling checkouts, including development versions. This skips GitHub and revision checks. Existing checkouts are never reset or switched.
 - The native UI and VICE are optional. The core CLI needs neither.
-
-If GitHub has not published the release, setup stops before cloning the toolchain. Retry the same command once the release is live.
 
 ## Build and test
 

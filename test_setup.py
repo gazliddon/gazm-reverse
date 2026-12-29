@@ -1,5 +1,4 @@
 """Offline checks for the bootstrap's revision and workspace safeguards."""
-import json
 from pathlib import Path
 import subprocess
 import tempfile
@@ -10,18 +9,27 @@ import setup
 
 
 class BootstrapTests(unittest.TestCase):
-    def test_release(self):
-        for body, expected in [("crates@`" + "a"*40 + "`", "a"*40), ("", setup.TESTED_CRATES)]:
-            with patch.object(setup, "run", return_value=json.dumps(
-                    dict(tag_name=setup.TAG, body=body))):
-                self.assertEqual(setup.release(), expected)
+    def test_missing_local_source(self):
+        with tempfile.TemporaryDirectory() as tmp, self.assertRaises(SystemExit):
+            setup.checkout("gazm", Path(tmp)/"missing", setup.TAG, True)
 
-    def test_stop_before_download(self):
-        for data in [dict(tag_name="v0.12.2"), dict(tag_name=setup.TAG, draft=True)]:
-            with patch.object(setup, "run", return_value=json.dumps(data)), self.assertRaises(SystemExit):
-                setup.release()
-        with patch.object(setup, "run", side_effect=subprocess.CalledProcessError(1, "gh")), self.assertRaises(SystemExit):
-            setup.release()
+    def test_lockfile_generated_only_on_first_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            gazm = folder/"gazm-next"
+            gazm.mkdir()
+            (folder/"crates").mkdir()
+            def fake_run(*args, **kw):
+                if args[:2] == ("cargo", "generate-lockfile"):
+                    (gazm/"Cargo.lock").touch()
+                return "gazm 0.13.0"
+            with patch.object(setup, "ROOT", folder/"gazm-reverse"), patch.object(
+                    setup.sys, "argv", ["setup.py", "--local"]), patch.object(
+                    setup, "run", side_effect=fake_run) as runner:
+                setup.main()
+                setup.main()
+                self.assertEqual(sum(c.args[:2] == ("cargo", "generate-lockfile")
+                                     for c in runner.call_args_list), 1)
 
     def test_non_git_directory_is_preserved(self):
         with tempfile.TemporaryDirectory() as tmp:

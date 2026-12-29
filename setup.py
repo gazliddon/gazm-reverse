@@ -1,9 +1,7 @@
 """Prepare sibling source checkouts and build the assembler and analysis CLI."""
 import argparse
-import json
 import os
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import sys
@@ -19,19 +17,6 @@ def run(*cmd, cwd=ROOT, capture=False, **kwargs):
                             stdout=subprocess.PIPE if capture else None, **kwargs)
     if capture:
         return result.stdout.strip()
-
-
-def release():
-    try:
-        info = json.loads(run("gh", "api", "repos/gazliddon/gazm/releases/tags/" + TAG,
-                              capture=True))
-    except subprocess.CalledProcessError:
-        sys.exit(f"Cannot read Gazm {TAG}. Check gh auth status and release availability at "
-                 "https://github.com/gazliddon/gazm/releases and rerun setup.")
-    if info.get("draft") or info["tag_name"] != TAG:
-        sys.exit(f"Gazm {TAG} has not been published yet.")
-    match = re.search(r"crates@\x60?([0-9a-f]{40})\b", info.get("body") or "")
-    return match[1] if match else TESTED_CRATES
 
 
 def checkout(repo, dest, revision, local):
@@ -65,13 +50,15 @@ def main():
                if not shutil.which(name)]
     if missing:
         sys.exit("Install these tools first: " + ", ".join(missing))
-    crates = TESTED_CRATES if args.local else release()
     gazm = ROOT.parent/"gazm-next"
     checkout("gazm", gazm, TAG, args.local)
-    checkout("crates", ROOT.parent/"crates", crates, args.local)
+    checkout("crates", ROOT.parent/"crates", TESTED_CRATES, args.local)
     env = os.environ.copy()
     # Each executable has a predictable project-local path even with a global Cargo cache.
     env["CARGO_TARGET_DIR"] = str(gazm/"target")
+    # The v0.13.0 tag ignores Cargo.lock. Preserve an existing lock on repeat runs.
+    if not (gazm/"Cargo.lock").exists():
+        run("cargo", "generate-lockfile", cwd=gazm, env=env)
     run("cargo", "build", "--locked", "--release", "-p", "gazm", "--bin", "gazm", cwd=gazm, env=env)
     env["GAZM"] = str(gazm/"target/release/gazm")
     version = run(env["GAZM"], "--version", capture=True)
