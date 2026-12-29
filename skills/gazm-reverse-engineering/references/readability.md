@@ -1,14 +1,31 @@
 # Review assembly with a scored work queue
 
-Use the bundled Python 3.11 script on a handwritten or generated project or flat listing. It works offline and does not edit assembly. Keep the report local because the interactive HTML contains the full source. A project gets its CPU from the selected target. For a flat listing supply the CPU explicitly. For example, from a project directory with the skill installed in Codex, run
+Use the bundled script on a Gazm project or a flat listing. It works offline and leaves assembly sources untouched. The interactive HTML embeds the reviewed source, so keep reports local.
+
+## Gazm projects
+
+With Python 3.11 or later, run the script from the project directory. It reads the CPU and entry point from `gazm.toml`. An explicit configuration path also works.
 
 ```sh
 review="$HOME/.codex/skills/gazm-reverse-engineering/scripts/readability.py"
-python3 "$review" gazm.toml --json review.json --html review.html
-python3 "$review" game.gazm --cpu 6502 --json evidence/readability.json --html Readability.html
+python3 "$review" gazm.toml --json readability.json --html Readability.html
+python3 "$review" gazm.toml --target sound --html Sound.html
 ```
 
-For a project select a target with `--target NAME` (the default is the first target). Literal includes are visited once, without macro expansion or conditional evaluation. Use `--exclude PATTERN` to skip generated files. For a single 6809 file use `--cpu 6809`, for Z80 use `--cpu z80`. For another installation use the script beside this guide in the skill's scripts directory. Generate a fresh baseline from the current listing before making changes. Save the baseline separately if comparing a batch.
+The first declared target is the default. Select each additional board separately. Use repeated `--exclude` patterns to omit generated sources from a handwritten review. Compare like targets and exclusions. The reader follows quoted includes once per file, expands configured path variables and records the source file and line for each definition. It reads source text without executing macros or selecting conditional branches. Static scores cannot measure execution time or verify CPU semantics.
+
+For a standalone file, specify its CPU explicitly, for example `python3 "$review" game.gazm --cpu 6502`. Save a baseline before editing.
+
+## Import measured CPU costs
+
+Use a Gazm build that emits CPU, target and instruction profiles, such as the routine-profiles branch. From a project with routine tests run
+
+```sh
+gazm test --profile --json > measured.json
+python3 "$review" gazm.toml --profile-json measured.json --test "draw" --html Review.html --json review.json
+```
+
+Use the exact test name. The report counts cycles in each source block separately from inclusive calls. Check mapped and unmapped totals. A different CPU or target, failed test, inconsistent total or changed instruction at a matched location requires a fresh profile. Path, line and text checks cannot detect every stale dependency. Regenerate after changes. Read [6809 guidance](6809.md) before recommending instruction changes. The released Gazm 0.13.0 report lacks CPU and target fields.
 
 ## Agent loop
 
@@ -24,7 +41,6 @@ For a comparison, save the previous JSON before overwriting it. Supply one `--re
 ```sh
 cp evidence/readability.json evidence/readability-before.json
 # Edit metadata, regenerate and verify before comparing.
-python3 "$review" gazm.toml --json review.json --html review.html
 python3 "$review" game.gazm --cpu 6502 --before evidence/readability-before.json \
     --rename loc_2d49=advance_storm_index --json evidence/readability.json --html Readability.html
 ```

@@ -7,7 +7,7 @@
 </style>
 <header><b>GAZM</b> / Source review <span id="platform"></span><button id="method">How scoring works</button></header>
 <main><div class="overview"><div><h1 id="title"></h1><p class="dim" id="stats"></p></div><b id="overall"></b></div>
-<h2 id="topTitle">Top 5 review targets <small>· Ranked by priority, scored out of 100</small></h2><div id="top"></div>
+<div id="timing" hidden></div><h2 id="topTitle">Top 5 review targets <small>· Ranked by priority, scored out of 100</small></h2><div id="top"></div>
 <article><section><div class="filters"><input id="q" placeholder="Find a symbol or line number" aria-label="Search">
 <select id="kind" aria-label="Item kind"><option value="">All definitions</option></select>
 <select id="order" aria-label="Order"><option value="priority">Priority first</option><option value="score">Lowest score</option><option value="uses">Most references</option><option value="line">Source order</option></select>
@@ -15,7 +15,7 @@
 <div class="summary"><small id="count"></small><small>Readability / 100</small></div></div><div id="list"></div></section>
 <section><div id="empty" hidden>No matching definitions. Try clearing a filter.</div><div id="details">
 <div class="head"><div><h2 id="symbol"></h2><p class="dim" id="info"></p></div><span id="score"></span></div>
-<div class="issues" id="issues"></div><p id="tip"></p>
+<div id="measured" hidden></div><div class="issues" id="issues"></div><p id="tip"></p>
 <div class="bar"><span id="loc"></span><button id="refs">References</button><button id="reset">Definition</button></div>
 <div id="uses" class="references" hidden></div><pre id="code" tabindex="0"></pre>
 </div></section></article></main>
@@ -51,6 +51,16 @@ for(const item of data.top_five){
  $('top').append(b)
 }
 if(!data.top_five.length)$('topTitle').textContent='No automatic findings';
+if(data.profile){
+ const box=$('timing'),p=data.profile;
+ box.hidden=false;
+ box.append(node('h2',p.test+' · '+p.cycles+' CPU cycles'),node('p',p.mapped+' mapped · '+p.unmapped+' unmapped. Costs below count instructions in each source block. Readability scores are independent.','dim'));
+ for(const x of all.filter(x=>x.measurement).sort((a,b)=>b.measurement.cycles-a.measurement.cycles).slice(0,8)){
+  const b=node('button',x.name+' · '+x.measurement.cycles);
+  b.onclick=()=>{$('kind').value='';$('issue').value='';$('q').value=String(x.line);filter();$('details').scrollIntoView({block:'nearest'})};
+  box.append(b);
+ }
+}
 let active=null;
 const history=new Map((data.comparison?.changes||[]).map(c=>[c.after,c]));
 function show(x,row){
@@ -58,6 +68,16 @@ function show(x,row){
  active=row;row.setAttribute('aria-pressed',true);
  $('symbol').textContent=x.name;$('score').className=badge(x);$('score').textContent=x.score;
  $('info').textContent=x.kind+' · '+(x.file ? x.file+':'+x.source_line+' · Listing line ' : 'Line ')+x.line+' · '+x.uses+' references · Priority '+x.priority;
+ const stats=$('measured'),m=x.measurement;
+ stats.replaceChildren();stats.hidden=!m;
+ if(m){
+  stats.append(node('strong',m.cycles+' measured cycles in this source block'));
+  for(const r of m.entries)stats.append(node('p',r.name+' · '+r.calls+' calls · '+r.self_cycles+' self · '+r.inclusive_cycles+' including calls'));
+  for(const i of m.instructions.slice().sort((a,b)=>b.cycles-a.cycles).slice(0,3)){
+   stats.append(node('p',data.source[i.line-1].trim()+' · '+i.cycles+' cycles over '+i.hits+' visits'));
+  }
+  for(const tip of new Set([...m.instructions.map(i=>i.suggestion).filter(Boolean),...(m.review||[])]))stats.append(node('p',tip,'dim'));
+ }
  const change=history.get(x.name);
  if(change)$('info').textContent+=' · Previously '+change.before+' ('+change.old+' → '+change.new+')';
  $('issues').replaceChildren();$('uses').hidden=true;$('uses').replaceChildren();

@@ -9,6 +9,41 @@ use gazm::{
 };
 use serde_json::{json, Value};
 use std::{fs, path::Path};
+/// Report explicit data operands only. No implicit stack, pointer or fetch traffic.
+fn memory_6809(db: &emu6809::isa::Dbase, bytes: &[u8]) -> Option<Value> {
+    use emu6809::isa::AddrModeEnum::{Direct, Extended};
+    let (opcode, operand) = match bytes {
+        [prefix @ (0x10 | 0x11), op, rest @ ..] => (u16::from_be_bytes([*prefix, *op]), rest),
+        [op, rest @ ..] => (u16::from(*op), rest),
+        _ => return None,
+    };
+    let ins = db.get(opcode);
+    if ins.size != bytes.len() {
+        return None;
+    }
+    let address = match (ins.addr_mode, operand) {
+        (Direct, [lo]) => u16::from(*lo),
+        (Extended, [hi, lo]) => u16::from_be_bytes([*hi, *lo]),
+        _ => return None,
+    };
+    let (access, width) = match ins.action.as_str() {
+        "sta" | "stb" | "clr" => ("write", 1),
+        "std" | "stx" | "sty" | "stu" | "sts" => ("write", 2),
+        "ldd" | "ldx" | "ldy" | "ldu" | "lds" | "cmpd" | "cmpx" | "cmpy" | "cmpu" | "cmps"
+        | "subd" | "addd" => ("read", 2),
+        "neg" | "com" | "lsr" | "ror" | "asr" | "lsl_asl" | "rol" | "dec" | "inc" => {
+            ("read_modify_write", 1)
+        }
+        "lda" | "ldb" | "bita" | "bitb" | "tst" | "cmpa" | "cmpb" | "anda" | "andb" | "eora"
+        | "eorb" | "ora" | "orb" | "adca" | "adcb" | "adda" | "addb" | "suba" | "subb" | "sbca"
+        | "sbcb" => ("read", 1),
+        _ => return None,
+    };
+    Some(
+        json!({"mode":ins.addr_mode.to_string(),"operand":address,"width":width,"access":access,"mnemonic":ins.action}),
+    )
+}
+
 fn site(asm: &Assembler, p: &Position, root: &Path) -> Value {
     let info = match asm.get_source_info(p) {
         Ok(info) => info,
@@ -19,7 +54,7 @@ fn site(asm: &Assembler, p: &Position, root: &Path) -> Value {
     let file = info.file();
     json!({"file":file.strip_prefix(root).unwrap_or(file),"line":p.line()+1,"column":p.col()+1,"span":p.range()})
 }
-fn target(root: &Path, t: &toml::Value) -> Result<Value, String> {
+fn target(root: &Path, t: &toml::Value, config: &toml::Value) -> Result<Value, String> {
     let field = |key: &str| {
         t.get(key)
             .and_then(|x| x.as_str())
@@ -47,6 +82,16 @@ fn target(root: &Path, t: &toml::Value) -> Result<Value, String> {
     if let Some(n) = t.get("mem-size").and_then(|v| v.as_integer()) {
         opts.mem_size = n.try_into().map_err(|_| "invalid memory size")?;
     }
+    for table in [config, t] {
+        if let Some(vars) = table.get("vars").and_then(toml::Value::as_table) {
+            for (name, value) in vars {
+                opts.vars.set_var(
+                    name.as_str(),
+                    value.as_str().ok_or("expected string variable")?,
+                );
+            }
+        }
+    }
     let asm = Assembler::assemble_with_facts(opts).map_err(|e| format!("{name}: {e:?}"))?;
     let f = asm
         .asm_out
@@ -66,10 +111,27 @@ fn target(root: &Path, t: &toml::Value) -> Result<Value, String> {
         );
     }
     let expansions=f.expansions.iter().map(|x|json!({"scope":x.scope_id,"call":origin(&x.call),"declaration":origin(&x.declaration)})).collect::<Vec<_>>();
-    let writes=f.writes.iter().map(|w|json!({"logical":w.logical,"physical":w.physical,"instruction":w.instruction,"origin":origin(&w.origin),"macros":w.macros})).collect::<Vec<_>>();
-    Ok(
-        json!({"target":f.target,"cpu":format!("{:?}",f.cpu),"symbols":symbols,"expansions":expansions,"writes":writes}),
-    )
+    let db = matches!(cpu, CpuKind::Cpu6809).then(emu6809::isa::Dbase::new);
+    let writes = f.writes.iter().map(|w| {
+        let mut row = json!({"logical":w.logical,"physical":w.physical,"instruction":w.instruction,
+                             "origin":origin(&w.origin),"macros":w.macros});
+        if let Some(db) = &db {
+            if w.instruction && (2..=4).contains(&w.physical.len()) {
+                if let Ok(data) = asm.asm_out.binary.get_bytes_range(w.physical.clone()) {
+                    if let Some(memory) = memory_6809(db, data) {
+                        row["memory"] = memory;
+                    }
+                }
+            }
+        }
+        row
+    }).collect::<Vec<_>>();
+    let mut result = json!({"target":f.target,"cpu":format!("{:?}",f.cpu),"symbols":symbols,
+                            "expansions":expansions,"writes":writes});
+    if db.is_some() {
+        result["memory_6809"] = json!(1);
+    }
+    Ok(result)
 }
 fn main() -> Result<(), String> {
     let file = std::env::args_os()
@@ -82,8 +144,18 @@ fn main() -> Result<(), String> {
         .parse()
         .map_err(|e: toml::de::Error| e.to_string())?;
     let mut results = vec![];
+    let selected = std::env::args().nth(2);
     for t in config["targets"].as_array().ok_or("no targets")? {
-        results.push(target(root, t)?);
+        if selected
+            .as_deref()
+            .is_some_and(|name| t.get("name").and_then(toml::Value::as_str) != Some(name))
+        {
+            continue;
+        }
+        results.push(target(root, t, &config)?);
+    }
+    if results.is_empty() {
+        return Err("No matching target".into());
     }
     println!("{}", json!({"project":path,"targets":results}));
     Ok(())

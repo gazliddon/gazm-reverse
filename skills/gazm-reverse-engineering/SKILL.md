@@ -1,6 +1,6 @@
 ---
 name: gazm-reverse-engineering
-description: Investigate retro software binaries with Gazm, test disassembly hypotheses, document discoveries, and reconstruct byte-verified assembly. Use for Gazm research projects, assembly source formatting and readability reviews, and their MCP tools. Ordinary assembler development and gameplay questions alone do not require this workflow.
+description: Investigate retro software binaries with Gazm, test disassembly hypotheses, document discoveries, and reconstruct byte-verified assembly. Use for Gazm research projects, assembly source formatting, readability reviews and 6809 profiling, and their MCP tools. Ordinary assembler development and gameplay questions alone do not require this workflow.
 ---
 
 # Research with Gazm
@@ -74,9 +74,13 @@ Before generating, editing or reviewing assembly for any CPU, read the [source f
 
 Use the [searchable comment tags](references/formatting.md#searchable-comments) selectively in persistent inline comments. Distinguish potential savings in a future modified build (`@opt`), timing constraints (`@timing`), verified oddities (`@quirk`), confirmed original defects (`@bug`) and actionable investigation questions (`@todo`). Check the evidence before tagging and retire resolved questions.
 
+## Review 6809 performance
+
+For 6809 source or cycle optimisation requests, read [the 6809 review guide](references/6809.md) and the project notebook. Select the target from gazm.toml. Pair measured Gazm routine profiles with the readability report when available. Check stack masks, direct page, indexed addressing, ownership of writable code and timing at hardware boundaries. Keep measured costs separate from readability and distinguish CPU tests from machine replays. The source review does not require a 6809 binary decoder.
+
 ## Run the readability loop
 
-For source cleanup, use the [scored review workflow](references/readability.md) and [report generator](scripts/readability.py) on the flat listing. Report the numeric overall readability and the five highest priority targets with per-item scores out of 100. Rank the requested scope, establish evidence, improve a coherent group in persistent metadata, regenerate, verify bytes and behaviour, then rescore. Compare verified renames explicitly. Use the new findings to choose the next group within scope. Record unresolved items and their next tests. Never change behaviour or invent meaning to increase a score.
+For source cleanup, use the [scored review workflow](references/readability.md) and [report generator](scripts/readability.py) on the Gazm project or flat listing. Report the numeric overall readability and the five highest priority targets with per-item scores out of 100. Rank the requested scope, establish evidence, improve a coherent group in persistent metadata, regenerate, verify bytes and behaviour, then rescore. Compare verified renames explicitly. Use the new findings to choose the next group within scope. Record unresolved items and their next tests. Never change behaviour or invent meaning to increase a score.
 
 When asked to review a module or subsystem, inspect the complete emitted range including entry wrappers, fall-through blocks, helpers and tables. The top five are starting points. Audit every remaining automatic local, generated operand and unexplained immediate in that range after regeneration. Report residuals explicitly. A high score on one global section says nothing about adjacent sections.
 

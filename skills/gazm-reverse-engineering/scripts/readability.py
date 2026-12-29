@@ -218,11 +218,67 @@ def project_listing(path,target=None,exclude=()):
     return CPUS[cpu],target,lines,locations,files
 
 
-def review(path,cpu=None,target=None,exclude=(),words=None):
+def attach_profile(result, lines, locations, root, report, test_name):
+    """Join executed addresses to verified source lines, never by symbol alone."""
+    if 'target' not in result:
+        raise ValueError('Use a Gazm project when importing a profile')
+    for key in ('target', 'cpu'):
+        if report.get(key) != result[key]:
+            raise ValueError(f'Profile {key} does not match the selected project target')
+    tests = [t for t in report['tests'] if test_name is None or t['name'] == test_name]
+    if len(tests) != 1:
+        raise ValueError('Select one exact --test name from the profile')
+    test = tests[0]
+    if not test.get('ok') or not test.get('profile'):
+        raise ValueError('Expected a passing routine test with --profile')
+    if sum(r['cycles'] for r in test['profile']) != test['cycles']:
+        raise ValueError('Incomplete instruction profile')
+    index = {((root / file).resolve(), n): i for i, (file, n) in enumerate(locations, 1)}
+    blocks = {n: item for item in result['items'] if item['kind'] in ('Code','Routine')
+              for n in range(item['line'], item['end'] + 1)}
+    routines = {r['entry']: r for r in test.get('routines', [])}
+    mapped = 0
+    for row in test['profile']:
+        if not row.get('file') or not row.get('line'):
+            continue
+        at = index.get(((root / row['file']).resolve(), row['line']))
+        if not at or at not in blocks:
+            continue
+        if lines[at-1].strip() != row['source']:
+            raise ValueError(f"Stale profile at {row['file']}:{row['line']}. Rebuild and reprofile.")
+        item = blocks[at]
+        detail = item.setdefault('measurement', dict(cycles=0, instructions=[], entries=[]))
+        detail['cycles'] += row['cycles']
+        mapped += row['cycles']
+        detail['instructions'].append(dict(line=at, pc=row['pc'], hits=row['hits'],
+            cycles=row['cycles'], suggestion=row.get('suggestion')))
+        if row['pc'] in routines:
+            detail['entries'].append(routines[row['pc']])
+    if not mapped:
+        raise ValueError('No matching executable lines. Check the source tree and target.')
+    result['profile'] = dict(test=test['name'], cycles=test['cycles'], mapped=mapped,
+                             unmapped=test['cycles']-mapped)
+    for item in result['items']:
+        if 'measurement' not in item or result['cpu']!='6809':
+            continue
+        detail=item['measurement']
+        executed=[lines[r['line']-1].split(';')[0].strip().lower() for r in detail['instructions']]
+        hints=[]
+        if any(re.match(r'(?:pulu|pshu)\b',s) for s in executed):
+            hints.append('U is already a data stack. Check mask order and byte count before changing the record layout. Leave S available for interrupts.')
+        indexed=[s for s in executed if re.match(r'ld[abdxyu]\s+[^,]*,[xyu]$',s)]
+        if len(indexed)>=3:
+            hints.append('Check whether these loads read adjacent fields through one live cursor. Compare indexed loads with PULU on the same layout. Include cursor setup and clobbers.')
+        if any(re.match(r'(?:cmp[duxy]|ld[adu])\s+[a-z_]\w*$',s) for s in executed):
+            hints.append('Check direct-page placement for frequently accessed variables. Verify runtime DP at every entry before selecting SETDP.')
+        detail['review']=hints
+
+
+def review(path,cpu=None,target=None,exclude=(),words=None,profile=None,test_name=None):
     if path.is_dir():
         path=path/'gazm.toml'
     if path.suffix.lower()!='.toml':
-        if not cpu or target or exclude:
+        if not cpu or target or exclude or profile is not None:
             raise ValueError('Use --cpu for a flat listing or pass gazm.toml for project options')
         return scan(path,cpu,words),path.read_text().splitlines()
     detected,target,lines,locations,files=project_listing(path,target,exclude)
@@ -232,6 +288,8 @@ def review(path,cpu=None,target=None,exclude=(),words=None):
     result.update(project=f'{path.parent.name} ({target})',target=target,files=files,exclude=list(exclude))
     for item in result['items']+result['top_five']:
         item['file'],item['source_line']=locations[item['line']-1]
+    if profile is not None:
+        attach_profile(result,lines,locations,path.parent,profile,test_name)
     return result,lines
 
 
@@ -241,6 +299,8 @@ def main():
     p.add_argument('--cpu',choices=sorted(CPUS.values()))
     p.add_argument('--target',help='Named target (default: first declared)')
     p.add_argument('--exclude',action='append',default=[],help='Skip matching project sources, e.g. generated files')
+    p.add_argument('--profile-json',type=Path,help='Gazm test --profile --json result')
+    p.add_argument('--test',help='Exact test name in the profile')
     p.add_argument('--json',type=Path)
     p.add_argument('--html',type=Path)
     p.add_argument('--before',type=Path,help='Earlier JSON from the same listing')
@@ -248,12 +308,21 @@ def main():
     p.add_argument('--dictionary',type=Path,help='One word per line for advisory uppercase code name checks')
     args=p.parse_args()
     words={w.strip().lower() for w in args.dictionary.read_text(errors='replace').splitlines()} if args.dictionary else None
+    if args.test and not args.profile_json:
+        p.error('--test requires --profile-json')
     try:
-        result,lines=review(args.listing.resolve(),args.cpu,args.target,args.exclude,words)
-    except (ValueError,OSError) as error:
+        report=json.loads(args.profile_json.read_text()) if args.profile_json else None
+        result,lines=review(args.listing.resolve(),args.cpu,args.target,args.exclude,words,report,args.test)
+    except (ValueError,OSError,KeyError,TypeError) as error:
         p.error(str(error))
     if 'target' in result:
         print(f"{result['target']} · {result['cpu']} · {len(result['files'])} source files")
+    if 'profile' in result:
+        info=result['profile']
+        print(f"{info['test']} · {info['mapped']} of {info['cycles']} measured cycles mapped to source")
+        hot=sorted((x for x in result['items'] if 'measurement' in x),key=lambda x:-x['measurement']['cycles'])
+        for x in hot[:5]:
+            print(f"{x['name']}  {x['measurement']['cycles']} cycles  {x['file']}:{x['source_line']}")
     if args.rename and not args.before:
         p.error('--rename needs --before')
     if args.before:

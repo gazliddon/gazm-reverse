@@ -20,7 +20,7 @@ Prefer to run it yourself? See [setup for Windows, Linux and macOS](SETUP.md). O
 | --- | --- | --- | --- |
 | 6502 (NMOS) | [gazm-6502](reverse-6502/README.md) | Yes | Source indexing and matching code between builds |
 | Z80 | [gazm-z80](reverse-z80/README.md) | Yes | Local labels and memory references |
-| 6809 | — | Yes | Source indexing and symbol references |
+| 6809 | — | Yes | [Direct and extended reads and writes](reverse-gazm/live/README.md#find-6809-reads-and-writes) |
 | 68000 | — | Yes | Source indexing and some absolute reads and writes |
 | Jaguar GPU and DSP | — | Yes | Separate source indexes for code sharing the same load address |
 
@@ -29,6 +29,10 @@ Prefer to run it yourself? See [setup for Windows, Linux and macOS](SETUP.md). O
 Both disassemblers follow control flow and generate assembly. The original `gazm-analysis` command still works.
 
 The native UI and [MCP server](gazm-mcp/README.md) currently use the 6502 adapter. The live source exporter reads compiler facts from an existing Gazm project. CPU support in the assembler alone does not imply a decoder in this workbench.
+
+### Profiling handwritten 6809 code
+
+The [6809 guide](skills/gazm-reverse-engineering/references/6809.md) covers cycle measurements, direct page and stack operations. [Import one measured test](skills/gazm-reverse-engineering/references/readability.md#import-measured-cpu-costs) to see costs alongside readability scores. Profiling needs a newer development Gazm with routine profiles. The bundled 0.13.0 release handles normal assembly.
 
 ## Standalone assembler
 

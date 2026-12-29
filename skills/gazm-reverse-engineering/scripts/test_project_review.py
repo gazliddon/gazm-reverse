@@ -52,3 +52,34 @@ project-file="sound.s"
         config=self.root/'other.toml'
         config.write_text('[opts]\ncpu="CpuJagrisc"\nproject-file="sound.s"\n')
         self.assertEqual(review(config)[0]['cpu'],'jrisc')
+
+    def test_profile_join_preserves_scores_and_rejects_stale_lines(self):
+        profile=dict(cpu='6809',target='game',tests=[dict(name='walk',cycles=5,ok=True,
+            profile=[dict(file='src/draw.s',line=2,pc=4096,source='rts',hits=1,cycles=5)])])
+        plain,_=review(self.root)
+        linked,_=review(self.root,profile=profile,test_name='walk')
+        self.assertEqual(plain['overall_score'],linked['overall_score'])
+        self.assertEqual(linked['profile']['mapped'],5)
+        self.assertEqual(next(i for i in linked['items'] if i['name']=='draw')['measurement']['cycles'],5)
+        for key,value in [('cpu','6800'),('target','sound')]:
+            with self.assertRaisesRegex(ValueError,'does not match'):
+                review(self.root,profile={**profile,key:value})
+        with self.assertRaisesRegex(ValueError,'exact'):
+            review(self.root,profile=profile,test_name='other')
+        (self.root/'src/draw.s').write_text('draw:\n    nop\n')
+        with self.assertRaisesRegex(ValueError,'Stale'):
+            review(self.root,profile=profile)
+
+    def test_profile_separates_indexed_load_hint_from_6800(self):
+        code=['ldd size,y','ldx screen,y','ldu save,y']
+        profile=dict(cpu='6809',target='game',tests=[dict(name='draw',cycles=15,ok=True,
+            profile=[dict(file='src/draw.s',line=i+2,pc=4096+2*i,source=s,hits=1,cycles=5)
+                     for i,s in enumerate(code)])])
+        (self.root/'src/draw.s').write_text('draw:\n    '+'\n    '.join(code))
+        result,_=review(self.root,profile=profile)
+        draw=next(i for i in result['items'] if i['name']=='draw')
+        self.assertIn('PULU',' '.join(draw['measurement']['review']))
+        profile.update(cpu='6800',target='sound')
+        profile['tests'][0]['profile']=[dict(file='sound.s',line=2,pc=4096,source='rts',hits=3,cycles=15)]
+        result,_=review(self.root,target='sound',profile=profile)
+        self.assertNotIn('review',result['items'][0]['measurement'])
