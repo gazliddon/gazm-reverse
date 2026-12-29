@@ -2,6 +2,28 @@
 
 A standalone reverse-engineering workbench for 6502 projects. Keep this checkout next to gazm-next and crates. The workbench consumes Gazm as a Rust library. The assembler has no dependency on this checkout.
 
+## Quick start on macOS
+
+Install the Xcode command line tools, stable Rust with Cargo, Python 3.11+ and GitHub CLI. Sign in with `gh auth login` using an account with repository access. Start in an empty directory.
+
+```sh
+gh repo clone gazliddon/gazm-reverse
+cd gazm-reverse
+python3 setup.py
+```
+
+[setup.py](setup.py) checks for the published [Gazm v0.13.0 release](https://github.com/gazliddon/gazm/releases/tag/v0.13.0), fetches its source tag into `../gazm-next` and checks out the companion `../crates` revision recorded in the release notes. When no revision is listed it uses the tested bae8609 commit. It builds the Gazm CLI and analysis tool with locked dependencies, then round-trips a six-byte example. Allow network access for the first Cargo build.
+
+Gazm Reverse links Gazm as a Rust library. Downloading just the prebuilt executable is sufficient for assembling existing listings with their assets, but a workbench build also needs the library source. The installer builds both locally without changing your PATH.
+
+- The assembler lives at `../gazm-next/target/release/gazm`.
+- The analysis CLI lives at `target/debug/gazm-analysis`.
+- Add `--mcp` to build `target/release/gazm-mcp`. Registration is separate.
+- Use `--local` for your own sibling checkouts, including development versions. This skips GitHub and revision checks. Existing checkouts are never reset or switched.
+- The native UI and VICE are optional. The core CLI needs neither.
+
+If GitHub has not published the release, setup stops before cloning the toolchain. Retry the same command once the release is live.
+
 ## Build and test
 
 Run these commands from the repository root.
