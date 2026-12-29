@@ -36,7 +36,7 @@ def check(cpu, tool, origin, data):
 
 
 if __name__ == "__main__":
-    check("Cpu6502", os.getenv("ANALYSIS", BIN/("gazm-analysis"+EXE)), 0x1000,
+    check("Cpu6502", os.getenv("ANALYSIS", BIN/("gazm-6502"+EXE)), 0x1000,
           bytes.fromhex("a2 03 ca d0 fd 60"))  # LDX #3 / DEX / BNE -3 / RTS
     check("CpuZ80", os.getenv("GAZM_Z80", BIN/("gazm-z80"+EXE)), 0,
           bytes.fromhex("06 03 10 fe c9"))  # LD B,3 / DJNZ -2 / RET

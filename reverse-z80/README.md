@@ -12,7 +12,7 @@ Use entries for code roots, tables for reviewed little-endian pointer arrays (st
 
 ## Source layout
 
-Use auto_locals = true for scoped branch labels. Override individual labels in [locals] with four-digit lowercase hex keys. Leave shared targets global. Give [ram] symbols byte counts under [reserve] to emit defs at their address. Use [reads] and [writes] for memory-mapped I/O and [port_writes] for immediate OUT ports on boards with eight-bit I/O decoding. Add register explanations under [hardware_notes] keyed by symbol. A gazm-analysis --split layout can start a module at a global label or EQU symbol.
+Use auto_locals = true for scoped branch labels. Override individual labels in [locals] with four-digit lowercase hex keys. Leave shared targets global. Give [ram] symbols byte counts under [reserve] to emit defs at their address. Use [reads] and [writes] for memory-mapped I/O and [port_writes] for immediate OUT ports on boards with eight-bit I/O decoding. Add register explanations under [hardware_notes] keyed by symbol. A gazm-6502 --split layout can start a module at a global label or EQU symbol.
 
 Declare inline_calls before TOML sections. Each entry takes name, target and params. A target with a matching restart rule emits RST, otherwise an unconditional CALL. Each argument occupies a byte except an optional zero-based word argument, which occupies two little-endian bytes. For an indexed argument set selector to its zero-based position, table to the address of a declared handler table and prefix to the desired constant prefix. Check the callee's return address handling before declaring any inline data.
 

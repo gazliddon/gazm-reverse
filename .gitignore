@@ -10,3 +10,4 @@ __pycache__/
 source-index.json
 
 .gazm/
+/.tools/

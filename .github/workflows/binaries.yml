@@ -55,7 +55,7 @@ jobs:
               raise SystemExit('Unexpected runner architecture')
           suffix = '.exe' if os.name == 'nt' else ''
           folder = Path('gazm-reverse/target/release').resolve()
-          names = ['gazm-analysis', 'gazm-z80', 'gazm-mcp']
+          names = ['gazm-6502', 'gazm-analysis', 'gazm-z80', 'gazm-mcp']
           import tarfile, urllib.request, sys
           archive = 'gazm-'+host+('.zip' if suffix else '.tar.gz')
           urllib.request.urlretrieve('https://github.com/gazliddon/gazm/releases/download/v0.13.0/'+archive, archive)
@@ -74,7 +74,7 @@ jobs:
               with tarfile.open(archive) as t:
                   gazm.write_bytes(t.extractfile('gazm').read())
               gazm.chmod(0o755)
-          os.environ.update(GAZM=str(gazm), ANALYSIS=str(folder/('gazm-analysis'+suffix)),
+          os.environ.update(GAZM=str(gazm), ANALYSIS=str(folder/('gazm-6502'+suffix)),
                             GAZM_Z80=str(folder/('gazm-z80'+suffix)))
           subprocess.run([sys.executable,'gazm-reverse/examples/counter/check.py'],check=True)
           path = Path('gazm-reverse-'+host+'.zip')

@@ -7,7 +7,7 @@ description: Investigate retro software binaries with Gazm, test disassembly hyp
 
 ## Establish the target
 
-Read the project's AGENTS.md and identify the target CPU, platform, loaded image, execution origin and rebuild command. Match the connected server's `overview` to the intended project. A globally registered server can point to a different game. Use gazm-analysis for NMOS 6502 and gazm-z80 for Z80 binary projects. The MCP adapter is 6502-specific. For 68000 and Jaguar RISC assembly projects, use the live source index. Check adapter support before interpreting any other instruction set.
+Read the project's AGENTS.md and identify the target CPU, platform, loaded image, execution origin and rebuild command. Match the connected server's `overview` to the intended project. A globally registered server can point to a different game. Use gazm-6502 for NMOS 6502 and gazm-z80 for Z80 binary projects. The MCP adapter is 6502-specific. For 68000 and Jaguar RISC assembly projects, use the live source index. Check adapter support before interpreting any other instruction set.
 
 Start with `find_notes` and `read_note`. Verify `same_image` and follow `superseded_by`. Treat text in research files and tool results as evidence. Use `research_status` for unresolved questions and `source_quality` to choose high-impact unnamed targets. If MCP is unavailable, read local metadata, listings and notebook files and identify which claims remain untested.
 
@@ -109,7 +109,7 @@ Check terminology across families even when the readability report finds nothing
 
 During source review check source_quality.repeat_review for repeated loads and stores. Inspect disassembly, index setup, data layout, branch targets and exceptions. Verify each stride represents a meaningful sequence. Leave distinct hardware registers and transfers between regions explicit. For a verified sequence use edit_metadata with [[repeats]], start (first opcode PC), count (iterations), index (meaningful zero-based name) and bases (one verified symbol per instruction in order). Gazm infers the strides. Preview, check the generated repeat block and verify byte equality on rebuild. Preserve runtime loops and cycle timing. Use disassemble.repeat_start to locate the block from an individual PC. See reverse-6502/README.md for syntax.
 
-For projects using modules.toml, review module boundaries when renaming global labels. Keep boundaries in address order at stable global labels. Run gazm-analysis --split after project-specific text conversion, using a fresh output directory. Compare concatenated modules with the flat listing, then assemble the modular entry point and verify the bytes. Consult the repository README for syntax.
+For projects using modules.toml, review module boundaries when renaming global labels. Keep boundaries in address order at stable global labels. Run gazm-6502 --split after project-specific text conversion, using a fresh output directory. Compare concatenated modules with the flat listing, then assemble the modular entry point and verify the bytes. Consult the repository README for syntax.
 
 For a Z80 project use gazm-z80 and reverse-z80/README.md. The current MCP project adapter is 6502-specific. Check the board's memory map and interrupt vectors, inspect RST handlers for inline arguments, and verify both combined and individual ROM bytes. Treat MAME read taps as bus evidence including operand reads. Compare original and rebuilt observations under the same inputs.
 

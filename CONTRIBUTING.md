@@ -1,6 +1,6 @@
 # Working on Gazm Reverse
 
-Complete [setup](SETUP.md) first.
+Complete [source setup](SETUP.md#build-from-source) first.
 
 ## Build and test
 Run these commands from the repository root. The final two commands are for the macOS app only.
@@ -30,3 +30,11 @@ The native app has its own lockfile to isolate GPUI and Metal. The UI tests use 
 | gazm-ui | Native GPUI client |
 
 Keep game-specific facts in project files. See [the project format](reverse-6502/README.md) and [the agent workflow](skills/gazm-reverse-engineering/SKILL.md). After building the CLI, run `python3 examples/counter/check.py` with Gazm on PATH. See [source indexing](reverse-gazm/live/README.md). Supply your own disk and keep game images outside the repository.
+
+## Preparing a binary release
+
+Run the Release binaries workflow on the reviewed revision. Check the three jobs and download the resulting ZIPs alongside the official Gazm archives. Verify the Gazm archive hashes against upstream and the ZIP hashes against the workflow logs.
+
+Run `python3 common/manifest.py path/to/archives vX.Y.Z` and review the generated manifest. Test `python3 setup.py --archives path/to/archives` before publishing. Attach only the workbench ZIPs and checksums to the release. Keep the tag's Rust sources identical to the tested revision.
+
+Downstream projects can vendor `common/release.py` and `common/releases.json` together. This lets them install the tools directly without cloning the workbench. Upgrade those two files together and run the project's baseline checks.

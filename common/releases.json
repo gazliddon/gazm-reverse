@@ -1,0 +1,77 @@
+{
+  "aarch64-apple-darwin": [
+    {
+      "repo": "gazliddon/gazm",
+      "tag": "v0.13.0",
+      "archive": "gazm-aarch64-apple-darwin.tar.gz",
+      "folder": "gazm-v0.13.0/aarch64-apple-darwin",
+      "sha256": "d40d34fbf2a275a2d00cbda48b5ee8e2ef2caa723a44b09d5a74ed6249a1744c",
+      "files": {
+        "gazm": "bf5866de4e30ed870a8a63f4a2eb8f230a5400a41413541296780094771d8aa2"
+      }
+    },
+    {
+      "repo": "gazliddon/gazm-reverse",
+      "tag": "v0.1.0",
+      "archive": "gazm-reverse-aarch64-apple-darwin.zip",
+      "folder": "gazm-reverse-v0.1.0/aarch64-apple-darwin",
+      "sha256": "4f743b0086e1f303a9a298d2db2a3aeef442b543f58c4f09c5b9e87fa2af645c",
+      "files": {
+        "gazm-6502": "84cefa5ebfbfe7a736fee71c63d84949af6362f5568bb1c929dcd1610581528f",
+        "gazm-analysis": "84cefa5ebfbfe7a736fee71c63d84949af6362f5568bb1c929dcd1610581528f",
+        "gazm-mcp": "88f569038e93803ab04fa0cf0851026324d0842973a5f9c753d302bd009cdadb",
+        "gazm-z80": "bfeb45b52d7adbc9f68d57419ee4a6cf8960083b92be16194639259003dfc9d9"
+      }
+    }
+  ],
+  "x86_64-unknown-linux-gnu": [
+    {
+      "repo": "gazliddon/gazm",
+      "tag": "v0.13.0",
+      "archive": "gazm-x86_64-unknown-linux-gnu.tar.gz",
+      "folder": "gazm-v0.13.0/x86_64-unknown-linux-gnu",
+      "sha256": "8f04629c38e27dcd5b7fedc8588c72eb2f2569b24fa90485fb6b01097b5cb039",
+      "files": {
+        "gazm": "4223238c175428fded9972d9203f53e736c6235691751f636c2d102229ac79da"
+      }
+    },
+    {
+      "repo": "gazliddon/gazm-reverse",
+      "tag": "v0.1.0",
+      "archive": "gazm-reverse-x86_64-unknown-linux-gnu.zip",
+      "folder": "gazm-reverse-v0.1.0/x86_64-unknown-linux-gnu",
+      "sha256": "5818e7df6110bfbb587b1151246d618665ecff1d3cef670f843c4b408f89ceb7",
+      "files": {
+        "gazm-6502": "ffdaeb24e80224a5399cd7a9e186f49afcb3af6a7abfdbb3a5ec90a393753858",
+        "gazm-analysis": "ffdaeb24e80224a5399cd7a9e186f49afcb3af6a7abfdbb3a5ec90a393753858",
+        "gazm-mcp": "b7b0d8c78751308304ab8d90a3df765f7807f897d3ac3407eb0cf88bcfbef9a5",
+        "gazm-z80": "8e4c617aaf4e8cbb8f4c54f6cd6eb93def5006ad3ed3034f96f282e81a4e0ed7"
+      }
+    }
+  ],
+  "x86_64-pc-windows-msvc": [
+    {
+      "repo": "gazliddon/gazm",
+      "tag": "v0.13.0",
+      "archive": "gazm-x86_64-pc-windows-msvc.zip",
+      "folder": "gazm-v0.13.0/x86_64-pc-windows-msvc",
+      "sha256": "cfd8f7629c0ba3891267e057c37ccb0d71ac047b2cc6db2b0d70d0ef8dd49f53",
+      "files": {
+        "gazm.exe": "a0421b54d90173a03f66a56d91b41c2cdbf17bc85360ac6b33bf958a9f5d2e6c"
+      }
+    },
+    {
+      "repo": "gazliddon/gazm-reverse",
+      "tag": "v0.1.0",
+      "archive": "gazm-reverse-x86_64-pc-windows-msvc.zip",
+      "folder": "gazm-reverse-v0.1.0/x86_64-pc-windows-msvc",
+      "sha256": "bed21a48fa07c55705dc945ca0952a6de4aed458468d895099ef8330d2e6d2c5",
+      "files": {
+        "gazm-6502.exe": "384ce0503b5a92aa76111bb8232b39434e28ca685bc8756d6b7333a87d79bf19",
+        "gazm-analysis.exe": "384ce0503b5a92aa76111bb8232b39434e28ca685bc8756d6b7333a87d79bf19",
+        "gazm-mcp.exe": "5264836736d657f5aea81f1d6db3793067466f5c9d7d5d67fbc785513df1e280",
+        "gazm-z80.exe": "2b7f44d258ee1e327006669aff86d684ad77465a83a7786d4408126539b9253d"
+      }
+    }
+  ]
+}

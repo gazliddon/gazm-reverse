@@ -1,4 +1,4 @@
-"""Prepare sibling source checkouts and build the assembler and analysis CLI."""
+"""Install pinned binaries and verify two round trips, or build from source."""
 import argparse
 import os
 from pathlib import Path
@@ -45,8 +45,23 @@ def checkout(repo, dest, revision, local):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--local", action="store_true", help="Use existing sibling sources without fetching or enforcing release revisions")
-    parser.add_argument("--mcp", action="store_true", help="Also build the optional release MCP server")
+    parser.add_argument("--mcp", action="store_true", help="Build the MCP server in source mode (included with binaries)")
+    parser.add_argument("--source", action="store_true", help="Build from the pinned source checkouts")
+    parser.add_argument("--archives", type=Path, help="Read prebuilt archives from a local folder")
     args = parser.parse_args()
+    if sys.version_info < (3, 11):
+        sys.exit("Python 3.11 or later is required.")
+    if args.archives and (args.local or args.source):
+        parser.error("Use --archives without --local or --source")
+    if not (args.source or args.local):
+        from common.release import install
+        tools = install(args.archives)
+        env = os.environ.copy()
+        env.update(GAZM=str(tools["gazm"+EXE]), ANALYSIS=str(tools["gazm-6502"+EXE]),
+                   GAZM_Z80=str(tools["gazm-z80"+EXE]), PYTHONUTF8="1")
+        run(sys.executable, "examples/counter/check.py", env=env)
+        print("Verified 6502 and Z80 round trips.")
+        return
     missing = [name for name in ["git", "cargo", "rustc"] + ([] if args.local else ["gh"])
                if not shutil.which(name)]
     if missing:
@@ -70,7 +85,7 @@ def main():
     run("cargo", "build", "--locked", "-p", "reverse-cli", "-p", "reverse-z80", env=env)
     if args.mcp:
         run("cargo", "build", "--locked", "--release", "-p", "gazm-mcp", env=env)
-    env["ANALYSIS"] = str(ROOT/"target/debug"/("gazm-analysis"+EXE))
+    env["ANALYSIS"] = str(ROOT/"target/debug"/("gazm-6502"+EXE))
     env["GAZM_Z80"] = str(ROOT/"target/debug"/("gazm-z80"+EXE))
     run(sys.executable, "examples/counter/check.py", env=env)
     print(f"{version} verified with {env['ANALYSIS']}\nAssembler: {env['GAZM']}")

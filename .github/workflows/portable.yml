@@ -27,7 +27,7 @@ jobs:
         working-directory: gazm-reverse
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python setup.py
+        run: python setup.py --source
       - name: Test CLI, analysis libraries and MCP
         working-directory: gazm-reverse
         run: cargo test --locked --workspace

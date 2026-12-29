@@ -2,9 +2,14 @@
 name = "reverse-cli"
 version = "0.1.0"
 edition = "2021"
+default-run = "gazm-6502"
 
 [[bin]]
 name = "gazm-analysis"
+path = "src/legacy.rs"
+
+[[bin]]
+name = "gazm-6502"
 path = "src/main.rs"
 
 [dependencies]
