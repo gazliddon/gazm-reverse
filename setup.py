@@ -8,12 +8,13 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parent
+EXE = ".exe" if os.name == "nt" else ""
 TAG = "v0.13.0"
 TESTED_CRATES = "bae8609756571512f4653d18669e0e680eff87e1"
 
 
 def run(*cmd, cwd=ROOT, capture=False, **kwargs):
-    result = subprocess.run(cmd, cwd=cwd, check=True, text=True,
+    result = subprocess.run(cmd, cwd=cwd, check=True, text=True, encoding="utf-8",
                             stdout=subprocess.PIPE if capture else None, **kwargs)
     if capture:
         return result.stdout.strip()
@@ -54,13 +55,14 @@ def main():
     checkout("gazm", gazm, TAG, args.local)
     checkout("crates", ROOT.parent/"crates", TESTED_CRATES, args.local)
     env = os.environ.copy()
+    env["PYTHONUTF8"] = "1"
     # Each executable has a predictable project-local path even with a global Cargo cache.
     env["CARGO_TARGET_DIR"] = str(gazm/"target")
     # The v0.13.0 tag ignores Cargo.lock. Preserve an existing lock on repeat runs.
     if not (gazm/"Cargo.lock").exists():
         run("cargo", "generate-lockfile", cwd=gazm, env=env)
     run("cargo", "build", "--locked", "--release", "-p", "gazm", "--bin", "gazm", cwd=gazm, env=env)
-    env["GAZM"] = str(gazm/"target/release/gazm")
+    env["GAZM"] = str(gazm/"target/release"/("gazm"+EXE))
     version = run(env["GAZM"], "--version", capture=True)
     if not args.local and version.split()[-1] != TAG[1:]:
         sys.exit(f"Expected {TAG}, got {version}")
@@ -68,7 +70,7 @@ def main():
     run("cargo", "build", "--locked", "-p", "reverse-cli", env=env)
     if args.mcp:
         run("cargo", "build", "--locked", "--release", "-p", "gazm-mcp", env=env)
-    env["ANALYSIS"] = str(ROOT/"target/debug/gazm-analysis")
+    env["ANALYSIS"] = str(ROOT/"target/debug"/("gazm-analysis"+EXE))
     run(sys.executable, "examples/counter/check.py", env=env)
     print(f"{version} verified with {env['ANALYSIS']}\nAssembler: {env['GAZM']}")
 

@@ -1,0 +1,33 @@
+name: Portable workbench
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  cli:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: gazm-reverse
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check bootstrap safeguards
+        working-directory: gazm-reverse
+        run: python test_setup.py
+      - name: Fetch pinned sources, build native tools and reassemble counter
+        working-directory: gazm-reverse
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python setup.py
+      - name: Test CLI, analysis libraries and MCP
+        working-directory: gazm-reverse
+        run: cargo test --locked --workspace
