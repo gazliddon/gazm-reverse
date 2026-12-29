@@ -1,0 +1,86 @@
+name: Release binaries
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/binaries.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-22.04, target: x86_64-unknown-linux-gnu}
+          - {os: windows-latest, target: x86_64-pc-windows-msvc}
+          - {os: macos-15, target: aarch64-apple-darwin}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      TARGET: ${{ matrix.target }}
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: gazm-reverse
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: gazliddon/crates
+          ref: bae8609756571512f4653d18669e0e680eff87e1
+          path: crates
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/checkout@v4
+        with:
+          repository: gazliddon/gazm
+          ref: 18b75049eaaf07a63f57f3dd2eccf25686e5f950
+          path: gazm-next
+          persist-credentials: false
+      - name: Build release tools
+        working-directory: gazm-reverse
+        run: cargo build --release --locked -p reverse-cli -p reverse-z80 -p gazm-mcp
+      - name: Verify host and package binaries
+        shell: python
+        run: |
+          import hashlib, os, subprocess, zipfile
+          from pathlib import Path
+          host = os.environ['TARGET']
+          if 'host: '+host not in subprocess.check_output(['rustc','-vV'], text=True).splitlines():
+              raise SystemExit('Unexpected runner architecture')
+          suffix = '.exe' if os.name == 'nt' else ''
+          folder = Path('gazm-reverse/target/release').resolve()
+          names = ['gazm-analysis', 'gazm-z80', 'gazm-mcp']
+          import tarfile, urllib.request, sys
+          archive = 'gazm-'+host+('.zip' if suffix else '.tar.gz')
+          urllib.request.urlretrieve('https://github.com/gazliddon/gazm/releases/download/v0.13.0/'+archive, archive)
+          expected = {
+              'aarch64-apple-darwin': 'd40d34fbf2a275a2d00cbda48b5ee8e2ef2caa723a44b09d5a74ed6249a1744c',
+              'x86_64-pc-windows-msvc': 'cfd8f7629c0ba3891267e057c37ccb0d71ac047b2cc6db2b0d70d0ef8dd49f53',
+              'x86_64-unknown-linux-gnu': '8f04629c38e27dcd5b7fedc8588c72eb2f2569b24fa90485fb6b01097b5cb039',
+          }
+          if hashlib.sha256(Path(archive).read_bytes()).hexdigest() != expected[host]:
+              raise SystemExit('Unexpected Gazm archive')
+          gazm = Path('gazm'+suffix).resolve()
+          if suffix:
+              with zipfile.ZipFile(archive) as z:
+                  gazm.write_bytes(z.read(gazm.name))
+          else:
+              with tarfile.open(archive) as t:
+                  gazm.write_bytes(t.extractfile('gazm').read())
+              gazm.chmod(0o755)
+          os.environ.update(GAZM=str(gazm), ANALYSIS=str(folder/('gazm-analysis'+suffix)),
+                            GAZM_Z80=str(folder/('gazm-z80'+suffix)))
+          subprocess.run([sys.executable,'gazm-reverse/examples/counter/check.py'],check=True)
+          path = Path('gazm-reverse-'+host+'.zip')
+          with zipfile.ZipFile(path,'w',zipfile.ZIP_DEFLATED) as z:
+              for tool in names:
+                  z.write(folder/(tool+suffix),tool+suffix)
+          print(hashlib.sha256(path.read_bytes()).hexdigest(),path)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gazm-reverse-${{ matrix.target }}
+          path: gazm-reverse-${{ matrix.target }}.zip
+          if-no-files-found: error
