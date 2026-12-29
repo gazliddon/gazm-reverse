@@ -14,7 +14,7 @@ Use save_note to write research. It creates notes/<slug>.md with a hash of game.
 
 ## Live C64 analysis on Apple Silicon
 
-Install VICE with `brew install vice`. Tested with x64sc 3.11. Keep the binary monitor on 127.0.0.1 port 6502. It grants control of the emulator. One persistent client can attach at a time. Launch uses PAL and silent ReSID. Capture entry.vsf with vice_launch(image="disk", save_entry=true) from the project copy original.d64. This replaces the snapshot after checking PC and game.bin. A new vice_launch() uses that snapshot by default. Use vice_restore() to discard the current run and return to entry. For a direct rebuilt.prg boot use image="rebuilt", stop_at_entry=true.
+Install VICE separately for live C64 sessions. Put x64sc on PATH or set GAZM_VICE to the absolute path of x64sc or x64sc.exe. Tested with x64sc 3.11. Keep the binary monitor on 127.0.0.1 port 6502. It grants control of the emulator. One persistent client can attach at a time. Launch uses PAL and silent ReSID. Capture entry.vsf with vice_launch(image="disk", save_entry=true) from the project copy original.d64. This replaces the snapshot after checking PC and game.bin. A new vice_launch() uses that snapshot by default. Use vice_restore() to discard the current run and return to entry. For a direct rebuilt.prg boot use image="rebuilt", stop_at_entry=true.
 
 vice_state, vice_memory, vice_compare and vice_screen pause for inspection. vice_joystick queues input. vice_until runs to a temporary execution breakpoint or read/write watchpoint. Check its outcome. Use vice_control to step, resume or disconnect. Disconnect leaves the process alive. Close VICE before launching a different image.
 

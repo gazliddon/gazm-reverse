@@ -3,7 +3,7 @@ use super::*;
 use std::{
     collections::{BTreeMap, BTreeSet},
     net::{Ipv4Addr, TcpListener},
-    process::{Child, Command, Stdio},
+    process::{Child, Stdio},
     thread,
     time::{Duration, Instant},
 };
@@ -52,7 +52,7 @@ fn launch() -> Result<(Session, vice::Monitor), String> {
     let addr = socket.local_addr().map_err(|e| e.to_string())?;
     drop(socket);
     let mut child = Session(
-        Command::new("/opt/homebrew/bin/x64sc")
+        vice::emulator()?
             .args([
                 "-default",
                 "-pal",

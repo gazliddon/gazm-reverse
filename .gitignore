@@ -8,3 +8,5 @@ __pycache__/
 *.prg
 *.bin
 source-index.json
+
+.gazm/

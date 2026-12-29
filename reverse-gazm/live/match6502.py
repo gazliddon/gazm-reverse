@@ -9,7 +9,7 @@ LITERAL = {0x09,0x29,0x49,0x69,0xa0,0xa2,0xa9,0xc0,0xc9,0xe0,0xe9,
            0x10,0x30,0x50,0x70,0x90,0xb0,0xd0,0xf0}
 
 def decode(facts,binary,base):
-    targets=json.loads(Path(facts).read_text())['targets']
+    targets=json.loads(Path(facts).read_text(encoding="utf-8"))['targets']
     if len(targets)!=1 or targets[0]['cpu']!='Cpu6502':
         raise ValueError('Expected a single 6502 target')
     data=Path(binary).read_bytes()

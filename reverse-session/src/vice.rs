@@ -7,6 +7,24 @@ use std::{
     time::Duration,
 };
 type Res<T> = Result<T, String>;
+/// Resolve an absolute path so changing the emulator working directory is safe.
+pub(crate) fn emulator() -> Res<Command> {
+    let binary = format!("x64sc{}", std::env::consts::EXE_SUFFIX);
+    let candidates = if let Some(path) = std::env::var_os("GAZM_VICE") {
+        vec![PathBuf::from(path)]
+    } else {
+        let path = std::env::var_os("PATH").unwrap_or_default();
+        std::env::split_paths(&path)
+            .chain([PathBuf::from("/opt/homebrew/bin")])
+            .map(|dir| dir.join(&binary))
+            .collect()
+    };
+    let path = candidates
+        .into_iter()
+        .find(|p| p.is_absolute() && p.is_file())
+        .ok_or_else(|| format!("Cannot find {binary}. Set GAZM_VICE to its absolute path."))?;
+    Ok(Command::new(path))
+}
 impl reverse_c64::vice::Snapshot for Snapshot {
     fn base(&self) -> u16 {
         self.base
@@ -94,7 +112,7 @@ impl Workbench {
         if !file.is_file() {
             return Err(format!("Missing {}", file.display()));
         }
-        let mut command = Command::new("/opt/homebrew/bin/x64sc");
+        let mut command = emulator()?;
         command.args([
             "-default",
             "-pal",
